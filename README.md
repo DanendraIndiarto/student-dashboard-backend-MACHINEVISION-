@@ -112,7 +112,7 @@ Endpoint untuk membaca dan menyimpan pengaturan informasi admin dan sekolah.
 ```json
 {
   "email": "admin.fe@smktelkom-mlg.sch.id",
-  "password": "password123"
+  "password": "admin12345"
 }
 ```
 
