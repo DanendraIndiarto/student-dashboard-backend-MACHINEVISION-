@@ -1,0 +1,669 @@
+Student Dashboard API (Intern Task 1)
+
+Dokumentasi & kontrak REST API untuk Student Dashboard dengan prefix /nendra/dashboard, dibangun menggunakan PostgreSQL 16, Directus, dan Node-RED di atas container Docker.
+
+Backend Repository: student-dashboard-backend-MACHINEVISION-
+
+Frontend Reference Repository: studentDashboard-InternTask1
+
+Cara Pakai (Untuk Tim Frontend)
+
+Clone repository ini atau unduh langsung file Student Dashboard API (Intern Task 1).postman_collection.json:
+
+git clone https://github.com/DanendraIndiarto/student-dashboard-backend-MACHINEVISION-.git
+
+
+Import file Student Dashboard API (Intern Task 1).postman_collection.json ke Postman.
+
+Buka tab Variables pada Collection ini.
+
+Sesuaikan nilai base_url (gunakan http://localhost:1880 jika berjalan di lokal, atau ganti dengan IP/domain server backend).
+
+Pastikan variabel api_prefix bernilai nendra/dashboard (tanpa garis miring di depan) agar tidak terjadi double slash (//).
+
+Jalankan request Login Admin pada folder 0. Autentikasi terlebih dahulu menggunakan kredensial akun testing (admin.fe@smktelkom-mlg.sch.id) agar variabel {{auth_token}} terisi otomatis.
+
+Semua request terproteksi menggunakan variabel {{base_url}}/{{api_prefix}} dan header Authorization: Bearer {{auth_token}} secara otomatis.
+
+Arsitektur & Tech Stack
+
+Database: PostgreSQL 16 (penyimpanan data relasional, constraint integritas, & agregasi statistik)
+
+Headless CMS & Auth Provider: Directus (manajemen Data Model, User Directory, & autentikasi JWT)
+
+API Gateway & Business Logic: Node-RED (routing HTTP, validasi token ke Directus, validasi payload, query SQL, & handler CORS)
+
+Containerization: Docker
+
+API Documentation: Postman Collection v2.1
+
+[ Frontend App ] ──(HTTP / Bearer JWT)──> [ Node-RED (:1880) ] ──(SQL)──> [ PostgreSQL 16 ]
+                                                   │                            ▲
+                                                   └──(Auth/Verify)──> [ Directus (:8055) ]
+
+
+Struktur Repository
+
+student-dashboard-backend-MACHINEVISION-/
+├── schema.sql                                                      # Skema database PostgreSQL (tabel, index, & seed data)
+├── flows.json                                                      # Flow endpoint REST API & Auth Guard Node-RED
+├── Student Dashboard API (Intern Task 1).postman_collection.json   # Dokumentasi Postman Collection v2.1
+└── README.md                                                       # Dokumentasi proyek
+
+
+(Catatan: Jika di repository kamu nama file flow Node-RED-nya adalah nodered-flows.json, silakan sesuaikan penamaannya).
+
+Struktur Database
+
+1. app_settings (Singleton)
+
+Menyimpan informasi pengguna (admin_name, admin_email) dan informasi sekolah (school_name, academic_year, semester) dengan batasan hanya 1 baris data (id = 1).
+
+Kolom
+
+Tipe Data
+
+Constraint
+
+Keterangan
+
+id
+
+INT
+
+PRIMARY KEY, DEFAULT 1, CHECK (id = 1)
+
+ID tunggal konfigurasi
+
+admin_name
+
+VARCHAR(100)
+
+NOT NULL
+
+Nama admin pada sapaan dashboard
+
+admin_email
+
+VARCHAR(100)
+
+NOT NULL
+
+Email admin
+
+school_name
+
+VARCHAR(150)
+
+NOT NULL
+
+Nama sekolah
+
+academic_year
+
+VARCHAR(20)
+
+NOT NULL
+
+Tahun ajaran aktif (contoh: 2026/2027)
+
+semester
+
+VARCHAR(10)
+
+NOT NULL, CHECK ('Ganjil', 'Genap')
+
+Semester aktif
+
+updated_at
+
+TIMESTAMPTZ
+
+NOT NULL, DEFAULT NOW()
+
+Waktu pembaruan terakhir
+
+2. students
+
+Menyimpan seluruh data siswa beserta constraint keunikan NIS dan index pencarian (nama, kelas, status).
+
+Kolom
+
+Tipe Data
+
+Constraint
+
+Keterangan
+
+id
+
+UUID
+
+PRIMARY KEY, DEFAULT uuid_generate_v4()
+
+ID unik siswa
+
+nis
+
+VARCHAR(30)
+
+NOT NULL, UNIQUE
+
+Nomor Induk Siswa (tidak boleh duplikat)
+
+nama
+
+VARCHAR(150)
+
+NOT NULL
+
+Nama lengkap siswa
+
+kelas
+
+VARCHAR(30)
+
+NOT NULL
+
+Kelas siswa (contoh: XII RPL 1)
+
+jenis_kelamin
+
+VARCHAR(15)
+
+NOT NULL, CHECK ('Laki-laki', 'Perempuan')
+
+Jenis kelamin siswa
+
+status
+
+VARCHAR(15)
+
+NOT NULL, DEFAULT 'Aktif', CHECK ('Aktif', 'Tidak Aktif')
+
+Status keaktifan siswa
+
+created_at
+
+TIMESTAMPTZ
+
+NOT NULL, DEFAULT NOW()
+
+Waktu data dibuat
+
+updated_at
+
+TIMESTAMPTZ
+
+NOT NULL, DEFAULT NOW()
+
+Waktu pembaruan terakhir
+
+(Catatan: Tabel akun pengguna directus_users dikelola secara native oleh Directus).
+
+Daftar Endpoint API
+
+Base URL: http://localhost:1880/nendra/dashboard
+
+0. Autentikasi
+
+Endpoint publik (tanpa Bearer Token) untuk memperoleh JWT access_token dari Directus.
+
+Method
+
+Endpoint
+
+Nama Request di Postman
+
+Deskripsi
+
+POST
+
+/login
+
+Login Admin
+
+Autentikasi akun admin menggunakan email dan password Directus, serta otomatis menyimpan access_token ke variabel {{auth_token}}.
+
+1. Dashboard (Wajib Bearer Token)
+
+Endpoint untuk halaman utama Dashboard (sapaan admin, statistik, 5 siswa teratas, dan siswa tidak aktif).
+
+Method
+
+Endpoint
+
+Nama Request di Postman
+
+Deskripsi
+
+GET
+
+/overview
+
+Get Dashboard Overview
+
+Mengambil sapaan admin (nama, tahun ajaran, semester), 4 kartu statistik, 5 siswa teratas, dan daftar siswa Tidak Aktif.
+
+2. Data Siswa (Wajib Bearer Token)
+
+CRUD Data Siswa beserta fitur pencarian (search) dan pagination (5 atau 10 baris).
+
+Method
+
+Endpoint
+
+Nama Request di Postman
+
+Deskripsi
+
+GET
+
+/students
+
+Get All Students (Search & Pagination)
+
+Mengambil daftar siswa dengan server-side pagination (5 atau 10 baris) dan pencarian berdasarkan nama, nis, kelas, atau jenis_kelamin.
+
+POST
+
+/students
+
+Create Student
+
+Menambahkan data siswa baru (semua field wajib diisi & NIS tidak boleh duplikat; otomatis menyimpan student_id ke variabel Postman).
+
+PATCH
+
+/students/:id
+
+Update Student
+
+Memperbarui data siswa berdasarkan UUID pada variabel {{student_id}}.
+
+DELETE
+
+/students/:id
+
+Delete Student
+
+Menghapus data siswa berdasarkan UUID pada variabel {{student_id}}.
+
+3. Pengaturan (Wajib Bearer Token)
+
+Endpoint untuk membaca dan menyimpan pengaturan informasi admin dan sekolah.
+
+Method
+
+Endpoint
+
+Nama Request di Postman
+
+Deskripsi
+
+GET
+
+/settings
+
+Get Settings
+
+Mengambil informasi pengguna (admin_name, admin_email) dan informasi sekolah.
+
+PATCH
+
+/settings
+
+Update Settings
+
+Menyimpan perubahan informasi admin dan sekolah.
+
+Spesifikasi Request & Response
+
+0. POST /login
+
+Request Body (application/json):
+
+{
+  "email": "admin.fe@smktelkom-mlg.sch.id",
+  "password": "password123"
+}
+
+
+Response Sukses (200 OK):
+
+{
+  "success": true,
+  "message": "Login berhasil",
+  "data": {
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6...",
+    "refresh_token": "a1b2c3d4e5f6...",
+    "expires": 900000,
+    "user": {
+      "id": "8f14e45f-ea9c-4b3a-9c2d-1234567890ab",
+      "name": "Admin Frontend",
+      "email": "admin.fe@smktelkom-mlg.sch.id"
+    }
+  }
+}
+
+
+Response Gagal (401 Unauthorized):
+
+{
+  "success": false,
+  "message": "Email atau password salah"
+}
+
+
+Catatan Proteksi Endpoint: Seluruh endpoint selain /login wajib menyertakan header Authorization: Bearer <access_token>. Jika header kosong, salah format, atau token sudah kedaluwarsa, API akan mengembalikan status 401 Unauthorized.
+
+1. GET /overview
+
+Mengembalikan ringkasan sapaan admin, 4 kartu statistik, 5 siswa teratas, dan daftar siswa Tidak Aktif (200 OK):
+
+{
+  "success": true,
+  "data": {
+    "greeting": {
+      "admin_name": "Danendra Indiarto",
+      "school_name": "SMK Telkom Malang",
+      "academic_year": "2026/2027",
+      "semester": "Genap"
+    },
+    "stats": {
+      "total_siswa": 5,
+      "siswa_perempuan": 1,
+      "siswa_laki_laki": 4,
+      "total_kelas": 5
+    },
+    "top_students": [
+      {
+        "id": "6e2ea91e-2e4d-4b83-bd7f-e74067a95ba8",
+        "nis": "24251002",
+        "nama": "Danendra Athallah Indiarto",
+        "kelas": "XII RPL 1",
+        "jenis_kelamin": "Laki-laki",
+        "status": "Aktif"
+      },
+      {
+        "id": "4a6e5b25-164e-4814-9825-1b3049fc86c0",
+        "nis": "24251004",
+        "nama": "Raka Pratama",
+        "kelas": "XII TKJ 1",
+        "jenis_kelamin": "Laki-laki",
+        "status": "Aktif"
+      },
+      {
+        "id": "0ad897ed-1637-4d2e-893b-e86b8936909d",
+        "nis": "24251006",
+        "nama": "Budi Santoso",
+        "kelas": "XII RPL 2",
+        "jenis_kelamin": "Laki-laki",
+        "status": "Tidak Aktif"
+      },
+      {
+        "id": "67301e4d-0e35-4c1c-82d0-0dfb643bec0c",
+        "nis": "24251001",
+        "nama": "Assyafa Dhiya Hayyanudy",
+        "kelas": "X RPL 6",
+        "jenis_kelamin": "Perempuan",
+        "status": "Aktif"
+      },
+      {
+        "id": "b59a0411-e6fd-428c-b097-46a3ab56b286",
+        "nis": "24251015",
+        "nama": "Qomuna Illahia",
+        "kelas": "XII RPL 4",
+        "jenis_kelamin": "Laki-laki",
+        "status": "Aktif"
+      }
+    ],
+    "inactive_students": [
+      {
+        "id": "0ad897ed-1637-4d2e-893b-e86b8936909d",
+        "nis": "24251006",
+        "nama": "Budi Santoso",
+        "kelas": "XII RPL 2",
+        "jenis_kelamin": "Laki-laki",
+        "status": "Tidak Aktif"
+      }
+    ]
+  }
+}
+
+
+2. GET /students?page={{page}}&limit={{limit}}&search={{search_query}}
+
+Query Parameters:
+
+page (default: 1) — Nomor halaman
+
+limit (default: 5) — Jumlah baris per halaman: 5 atau 10
+
+search (default: "") — Pencarian berdasarkan nama, NIS, kelas, atau jenis kelamin
+
+Response (200 OK):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6e2ea91e-2e4d-4b83-bd7f-e74067a95ba8",
+      "nis": "24251002",
+      "nama": "Danendra Athallah Indiarto",
+      "kelas": "XII RPL 1",
+      "jenis_kelamin": "Laki-laki",
+      "status": "Aktif"
+    },
+    {
+      "id": "4a6e5b25-164e-4814-9825-1b3049fc86c0",
+      "nis": "24251004",
+      "nama": "Raka Pratama",
+      "kelas": "XII TKJ 1",
+      "jenis_kelamin": "Laki-laki",
+      "status": "Aktif"
+    },
+    {
+      "id": "0ad897ed-1637-4d2e-893b-e86b8936909d",
+      "nis": "24251006",
+      "nama": "Budi Santoso",
+      "kelas": "XII RPL 2",
+      "jenis_kelamin": "Laki-laki",
+      "status": "Tidak Aktif"
+    },
+    {
+      "id": "67301e4d-0e35-4c1c-82d0-0dfb643bec0c",
+      "nis": "24251001",
+      "nama": "Assyafa Dhiya Hayyanudy",
+      "kelas": "X RPL 6",
+      "jenis_kelamin": "Perempuan",
+      "status": "Aktif"
+    },
+    {
+      "id": "b59a0411-e6fd-428c-b097-46a3ab56b286",
+      "nis": "24251015",
+      "nama": "Qomuna Illahia",
+      "kelas": "XII RPL 4",
+      "jenis_kelamin": "Laki-laki",
+      "status": "Aktif"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 5,
+    "total_items": 5,
+    "total_pages": 1
+  }
+}
+
+
+3. POST /students
+
+Request Body (application/json):
+
+{
+  "nis": "24251015",
+  "nama": "Raka Pratama",
+  "kelas": "XII RPL 1",
+  "jenis_kelamin": "Laki-laki",
+  "status": "Aktif"
+}
+
+
+Response Sukses (201 Created):
+
+{
+  "success": true,
+  "message": "Data siswa berhasil ditambahkan",
+  "data": {
+    "id": "b59a0411-e6fd-428c-b097-46a3ab56b286",
+    "nis": "24251015",
+    "nama": "Raka Pratama",
+    "kelas": "XII RPL 1",
+    "jenis_kelamin": "Laki-laki",
+    "status": "Aktif"
+  }
+}
+
+
+Error Validasi / Duplikat NIS (400 Bad Request):
+
+{
+  "success": false,
+  "message": "Validasi gagal",
+  "errors": {
+    "nis": "NIS sudah terdaftar pada siswa lain"
+  }
+}
+
+
+4. PATCH /students/{{student_id}}
+
+Request Body (application/json):
+
+{
+  "nis": "24251015",
+  "nama": "Raka Pratama Putra",
+  "kelas": "XII RPL 2",
+  "jenis_kelamin": "Laki-laki",
+  "status": "Tidak Aktif"
+}
+
+
+Response Sukses (200 OK):
+
+{
+  "success": true,
+  "message": "Data siswa berhasil diperbarui",
+  "data": {
+    "id": "b59a0411-e6fd-428c-b097-46a3ab56b286",
+    "nis": "24251015",
+    "nama": "Raka Pratama Putra",
+    "kelas": "XII RPL 2",
+    "jenis_kelamin": "Laki-laki",
+    "status": "Tidak Aktif"
+  }
+}
+
+
+5. DELETE /students/{{student_id}}
+
+Response Sukses (200 OK):
+
+{
+  "success": true,
+  "message": "Data siswa berhasil dihapus"
+}
+
+
+6. GET /settings & PATCH /settings
+
+Request Body PATCH (application/json):
+
+{
+  "admin_name": "Danendra Indiarto",
+  "admin_email": "danendra@smktelkom-mlg.sch.id",
+  "school_name": "SMK Telkom Malang",
+  "academic_year": "2026/2027",
+  "semester": "Genap"
+}
+
+
+Response Sukses (200 OK):
+
+{
+  "success": true,
+  "message": "Pengaturan berhasil disimpan",
+  "data": {
+    "admin_name": "Danendra Indiarto",
+    "admin_email": "danendra@smktelkom-mlg.sch.id",
+    "school_name": "SMK Telkom Malang",
+    "academic_year": "2026/2027",
+    "semester": "Genap"
+  }
+}
+
+
+Postman Collection Variables
+
+Variabel
+
+Default Value
+
+Keterangan
+
+base_url
+
+http://localhost:1880
+
+Host & port server Node-RED
+
+api_prefix
+
+nendra/dashboard
+
+Prefix endpoint API (gunakan tanpa / di awal agar tidak double slash)
+
+auth_token
+
+""
+
+JWT Bearer Token (otomatis terisi oleh test script saat Login Admin sukses 200)
+
+student_id
+
+6e2ea91e-2e4d-4b83-bd7f-e74067a95ba8
+
+UUID siswa aktif (otomatis diperbarui oleh test script saat Create Student sukses 201)
+
+page
+
+1
+
+Halaman default pagination
+
+limit
+
+5
+
+Jumlah baris default (5 atau 10)
+
+search_query
+
+""
+
+Kata kunci pencarian siswa
+
+Panduan Setup Backend
+
+Pastikan container Docker PostgreSQL, Directus, dan Node-RED aktif (docker ps).
+
+Jalankan query SQL pada schema.sql ke database PostgreSQL.
+
+Buka Directus (http://localhost:8055) → Settings → Data Model, lalu aktifkan tabel app_settings (centang Singleton) dan students.
+
+Buat akun user testing di Directus → User Directory (misal: admin.fe@smktelkom-mlg.sch.id) dengan role Administrator.
+
+Import flows.json ke Node-RED (http://localhost:1880), sesuaikan kredensial node PostgreSQL, lalu klik Deploy.
+
+Author: Danendra Athallah Indiarto — Magang Backend Developer MACHINE VISION (SMK Telkom Malang)
