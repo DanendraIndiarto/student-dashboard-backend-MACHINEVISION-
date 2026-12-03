@@ -366,14 +366,22 @@ Mengembalikan ringkasan sapaan admin, 4 kartu statistik, 5 siswa teratas, dan da
 
 ### 6. `GET /settings` & `PATCH /settings`
 - **Request Body `PATCH` (`application/json`):**
+  *(Field `password` bersifat opsional; jika diisi minimal 6 karakter, password akun aktif di Directus akan ikut diperbarui secara otomatis).*
 
 ```json
 {
   "admin_name": "Danendra Indiarto",
   "admin_email": "danendra@smktelkom-mlg.sch.id",
+  "jabatan": "Kepala Tata Usaha",
+  "nip": "199001012020121001",
+  "telepon": "081234567890",
+  "password": "passwordBaru123",
   "school_name": "SMK Telkom Malang",
   "academic_year": "2026/2027",
-  "semester": "Genap"
+  "semester": "Genap",
+  "npsn": "20533803",
+  "emailSekolah": "info@smktelkom-mlg.sch.id",
+  "teleponSekolah": "(0341) 712500"
 }
 ```
 
@@ -386,9 +394,17 @@ Mengembalikan ringkasan sapaan admin, 4 kartu statistik, 5 siswa teratas, dan da
   "data": {
     "admin_name": "Danendra Indiarto",
     "admin_email": "danendra@smktelkom-mlg.sch.id",
+    "jabatan": "Kepala Tata Usaha",
+    "nip": "199001012020121001",
+    "telepon": "081234567890",
     "school_name": "SMK Telkom Malang",
     "academic_year": "2026/2027",
-    "semester": "Genap"
+    "semester": "Genap",
+    "npsn": "20533803",
+    "email_sekolah": "info@smktelkom-mlg.sch.id",
+    "telepon_sekolah": "(0341) 712500",
+    "emailSekolah": "info@smktelkom-mlg.sch.id",
+    "teleponSekolah": "(0341) 712500"
   }
 }
 ```
